@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barang Masuk Gudang — PT Ennerve Network</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library Export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Library Export Excel (.xlsx) dengan dukungan styling & alignment -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <!-- Font Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">EN</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Barang Masuk Gudang</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">PT Ennerve Network • Multi-Item per Surat Jalan</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSettings()" class="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium transition">
+          ⚙️ API URL
+        </button>
+        <button onclick="toggleTheme()" id="themeBtn" class="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium transition">
+          🌙 Dark
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Banner Status Koneksi -->
+    <div id="apiWarning" class="hidden rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
+      <span><strong>Mode Lokal (Preview).</strong> Data contoh siap diuji. Hubungkan URL Apps Script agar tersimpan ke Google Sheets.</span>
+      <button onclick="openSettings()" class="underline font-semibold whitespace-nowrap">Atur URL</button>
+    </div>
+
+    <!-- Navigasi Tab Utama -->
+    <div class="flex flex-wrap gap-2 bg-slate-200/70 dark:bg-slate-800/70 p-1.5 rounded-2xl w-fit">
+      <button onclick="switchTab('suplier')" id="tab-suplier" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 shadow-sm text-blue-600 dark:text-blue-400 transition">
+        📦 Barang dari Suplier
+      </button>
+      <button onclick="switchTab('proyek')" id="tab-proyek" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+        🏗️ Barang Sisa Proyek
+      </button>
+      <button onclick="switchTab('laporan')" id="tab-laporan" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+        📊 Laporan PDF & Excel
+      </button>
+    </div>
+
+    <!-- ==================== PANEL 1: BARANG DARI SUPLIER ==================== -->
+    <section id="panel-suplier" class="space-y-6">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-blue-600 dark:text-blue-400">Input Barang Masuk — Dari Suplier</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">1 Surat Jalan dapat memuat banyak baris barang sekaligus.</p>
+          </div>
+          <span id="count-suplier" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">1 Baris Barang</span>
+        </div>
+
+        <form id="form-suplier" onsubmit="submitMultiForm(event, 'suplier')" class="space-y-5">
+          <!-- Header Surat Jalan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tanggal Masuk *</label>
+              <input type="date" name="tanggal" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">No. Surat Jalan *</label>
+              <input type="text" name="noSuratJalan" required placeholder="Contoh: SJ-2026/12/025" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nama PT / Suplier *</label>
+              <input type="text" name="namaPt" required placeholder="Contoh: PT. Jembo Cable" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Lampiran Bukti / Surat Jalan <span class="font-normal text-slate-400">(Opsional)</span></label>
+              <input type="file" name="lampiran" accept="image/*,application/pdf" onchange="previewFile(this, 'prev-suplier')" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 dark:file:bg-blue-950 dark:file:text-blue-300 hover:file:bg-blue-100">
+              <div id="prev-suplier" class="mt-1 text-xs text-slate-400"></div>
+            </div>
+          </div>
+
+          <!-- Daftar Baris Barang -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[700px]">
+              <thead class="text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-2 pr-2 w-8">#</th>
+                  <th class="py-2 px-1 w-32">Kode Barang</th>
+                  <th class="py-2 px-1">Nama Barang *</th>
+                  <th class="py-2 px-1 w-32">Merk</th>
+                  <th class="py-2 px-1 w-36">Qty * (Satuan Bebas)</th>
+                  <th class="py-2 px-1">Ket. Baris</th>
+                  <th class="py-2 pl-2 w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="rows-suplier" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" onclick="addRow('suplier')" class="px-4 py-2 rounded-xl border border-dashed border-blue-400 text-blue-600 dark:text-blue-400 text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-950/40 transition">
+              + Tambah Baris Barang
+            </button>
+            <button type="submit" id="btnSubmit-suplier" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+              Simpan Data Suplier
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Riwayat Input Suplier -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-bold">Riwayat Barang Masuk — Suplier</h3>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-500">Tampilkan:</span>
+            <select onchange="changePageSize('suplier', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-medium">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+            <span class="text-slate-500">baris</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left min-w-[850px]">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="px-3.5 py-3">Tanggal</th>
+                <th class="px-3.5 py-3">No. Surat Jalan</th>
+                <th class="px-3.5 py-3">Nama PT</th>
+                <th class="px-3.5 py-3">Kode Barang</th>
+                <th class="px-3.5 py-3">Nama Barang</th>
+                <th class="px-3.5 py-3">Merk</th>
+                <th class="px-3.5 py-3">Qty</th>
+                <th class="px-3.5 py-3">Keterangan</th>
+                <th class="px-3.5 py-3 text-center">Bukti</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody-suplier" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div id="pagination-suplier" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: BARANG SISA PROYEK ==================== -->
+    <section id="panel-proyek" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-emerald-600 dark:text-emerald-400">Input Barang Masuk — Sisa Proyek</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">1 Surat Jalan dapat memuat banyak baris barang sisa proyek sekaligus.</p>
+          </div>
+          <span id="count-proyek" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">1 Baris Barang</span>
+        </div>
+
+        <form id="form-proyek" onsubmit="submitMultiForm(event, 'proyek')" class="space-y-5">
+          <!-- Header Surat Jalan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tanggal Masuk *</label>
+              <input type="date" name="tanggal" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">No. Surat Jalan *</label>
+              <input type="text" name="noSuratJalan" required placeholder="Contoh: SJ-PRY/12/009" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nama PT / Asal Proyek *</label>
+              <input type="text" name="namaPt" required placeholder="Contoh: PT. Nusantara Infra" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Lampiran Bukti / Surat Jalan <span class="font-normal text-slate-400">(Opsional)</span></label>
+              <input type="file" name="lampiran" accept="image/*,application/pdf" onchange="previewFile(this, 'prev-proyek')" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 dark:file:bg-emerald-950 dark:file:text-emerald-300 hover:file:bg-emerald-100">
+              <div id="prev-proyek" class="mt-1 text-xs text-slate-400"></div>
+            </div>
+          </div>
+
+          <!-- Daftar Baris Barang -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[700px]">
+              <thead class="text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-2 pr-2 w-8">#</th>
+                  <th class="py-2 px-1 w-32">Kode Barang</th>
+                  <th class="py-2 px-1">Nama Barang *</th>
+                  <th class="py-2 px-1 w-32">Merk</th>
+                  <th class="py-2 px-1 w-36">Qty * (Satuan Bebas)</th>
+                  <th class="py-2 px-1">Ket. Baris</th>
+                  <th class="py-2 pl-2 w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="rows-proyek" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" onclick="addRow('proyek')" class="px-4 py-2 rounded-xl border border-dashed border-emerald-400 text-emerald-600 dark:text-emerald-400 text-sm font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition">
+              + Tambah Baris Barang
+            </button>
+            <button type="submit" id="btnSubmit-proyek" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              Simpan Sisa Proyek
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Riwayat Input Sisa Proyek -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Riwayat Barang Masuk — Sisa Proyek</h3>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-500">Tampilkan:</span>
+            <select onchange="changePageSize('proyek', this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-medium">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+            <span class="text-slate-500">baris</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left min-w-[850px]">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="px-3.5 py-3">Tanggal</th>
+                <th class="px-3.5 py-3">No. Surat Jalan</th>
+                <th class="px-3.5 py-3">Nama PT / Proyek</th>
+                <th class="px-3.5 py-3">Kode Barang</th>
+                <th class="px-3.5 py-3">Nama Barang</th>
+                <th class="px-3.5 py-3">Merk</th>
+                <th class="px-3.5 py-3">Qty</th>
+                <th class="px-3.5 py-3">Keterangan</th>
+                <th class="px-3.5 py-3 text-center">Bukti</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody-proyek" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div id="pagination-proyek" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: LAPORAN PDF & EXCEL ==================== -->
+    <section id="panel-laporan" class="hidden space-y-5">
+      <!-- Bar Filter & Tombol Export -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 flex-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Dari Tanggal</label>
+              <input type="date" id="filterStart" onchange="renderReportTable()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Sampai Tanggal</label>
+              <input type="date" id="filterEnd" onchange="renderReportTable()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Cakupan Export</label>
+              <select id="filterKategori" onchange="renderReportTable()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="semua">Semua (Suplier + Proyek)</option>
+                <option value="suplier">Hanya Suplier</option>
+                <option value="proyek">Hanya Sisa Proyek</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="resetAndRefresh()" title="Refresh & kembali ke filter default" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportExcel()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              Export Excel (.xlsx)
+            </button>
+            <button onclick="exportPDF()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">
+              Export PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Judul Laporan + Sub-Tab Navigasi -->
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-2xl font-bold leading-tight">Laporan Barang Masuk Gudang</h2>
+          <p class="text-xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400 mt-0.5">PT Ennerve Network</p>
+        </div>
+
+        <div class="flex gap-2 bg-slate-200/70 dark:bg-slate-800/70 p-1 rounded-xl">
+          <button onclick="switchReportTab('suplier')" id="rtab-suplier" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 shadow-sm text-blue-600 dark:text-blue-400 transition">
+            📦 Barang dari Suplier
+          </button>
+          <button onclick="switchReportTab('proyek')" id="rtab-proyek" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition">
+            🏗️ Barang Sisa Proyek
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Laporan -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left min-w-[850px]">
+            <thead id="reportHead" class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-300"></thead>
+            <tbody id="reportBody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Pengaturan URL Apps Script -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold">Pengaturan Google Sheets API</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Tempelkan Web App URL hasil deploy Google Apps Script agar seluruh data & lampiran tersimpan otomatis ke Google Sheets & Google Drive.</p>
+      <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-4 py-2 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">Simpan URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau Bukti -->
+  <div id="buktiModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Bukti / Surat Jalan</h3>
+        <button onclick="closeBuktiModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-lg">✕</button>
+      </div>
+      <div id="buktiModalBody" class="text-sm text-slate-600 dark:text-slate-300"></div>
+      <div class="flex justify-end">
+        <button onclick="closeBuktiModal()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-medium shadow-lg text-white"></div>
+
+  <script>
+    const STORAGE_KEY_URL = 'gudang_apps_script_url';
+    const STORAGE_KEY_DATA = 'gudang_ennerve_data_v1';
+
+    let currentReportTab = 'suplier';
+    const pagination = {
+      suplier: { page: 1, size: 50 },
+      proyek: { page: 1, size: 50 }
+    };
+
+    // Data contoh awal Desember 2026
+    const DEFAULT_DATA = {
+      supplier: [
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-2026/12/025', 'Nama PT': 'PT. Jembo Cable Company', 'Kode Barang': 'FO-24C', 'Nama Barang': 'Kabel Fiber Optic 24 Core ADSS', Merk: 'Jembo', Quantity: '4019 m', Keterangan: 'Drum #1', 'Link Faktur': 'Contoh: SJ-2026-12-025.pdf' },
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-2026/12/025', 'Nama PT': 'PT. Jembo Cable Company', 'Kode Barang': 'FO-12C', 'Nama Barang': 'Kabel Fiber Optic 12 Core ADSS', Merk: 'Jembo', Quantity: '2000 m', Keterangan: 'Drum #2', 'Link Faktur': 'Contoh: SJ-2026-12-025.pdf' },
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-2026/12/025', 'Nama PT': 'PT. Jembo Cable Company', 'Kode Barang': 'PC-SC', 'Nama Barang': 'Patchcord SC/UPC to SC/UPC 3m', Merk: 'Netlink', Quantity: '50 pcs', Keterangan: 'Single mode', 'Link Faktur': 'Contoh: SJ-2026-12-025.pdf' },
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-2026/12/025', 'Nama PT': 'PT. Jembo Cable Company', 'Kode Barang': 'ODP-16', 'Nama Barang': 'ODP Wall/Pole 16 Core', Merk: 'Paz', Quantity: '12 unit', Keterangan: 'Lengkap splitter', 'Link Faktur': 'Contoh: SJ-2026-12-025.pdf' },
+        { Tanggal: '2026-12-22', 'No. Surat Jalan': 'SJ-2026/12/019', 'Nama PT': 'PT. Telekomindo Jaya', 'Kode Barang': 'CL-SUS', 'Nama Barang': 'Suspension Clamp Bracket', Merk: 'KST', Quantity: '100 pcs', Keterangan: 'Gudang Rak B2', 'Link Faktur': 'Contoh: SJ-2026-12-019.jpg' },
+        { Tanggal: '2026-12-22', 'No. Surat Jalan': 'SJ-2026/12/019', 'Nama PT': 'PT. Telekomindo Jaya', 'Kode Barang': 'SS-BLT', 'Nama Barang': 'Stainless Belt 20mm', Merk: 'KST', Quantity: '5 roll', Keterangan: 'Tiang 7m', 'Link Faktur': 'Contoh: SJ-2026-12-019.jpg' }
+      ],
+      proyek: [
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-PRY/12/009', 'Nama PT': 'PT. Nusantara Infra', 'Kode Barang': 'FO-06C', 'Nama Barang': 'Sisa Kabel FO Dropcore 1 Core', Merk: 'Fiberhome', Quantity: '350 m', Keterangan: 'Bekas tarikan Cluster A', 'Link Faktur': 'Contoh: BA-PRY-009.jpg' },
+        { Tanggal: '2026-12-25', 'No. Surat Jalan': 'SJ-PRY/12/009', 'Nama PT': 'PT. Nusantara Infra', 'Kode Barang': 'CL-STP', 'Nama Barang': 'Stopping Buckle', Merk: 'Lokal', Quantity: '40 pcs', Keterangan: 'Kondisi baru', 'Link Faktur': 'Contoh: BA-PRY-009.jpg' },
+        { Tanggal: '2026-12-20', 'No. Surat Jalan': 'SJ-PRY/12/004', 'Nama PT': 'Proyek Gedung Selatan', 'Kode Barang': 'JC-24', 'Nama Barang': 'Joint Closure 24 Core Dome', Merk: 'Paz', Quantity: '2 unit', Keterangan: 'Segel utuh', 'Link Faktur': '-' }
+      ]
+    };
+
+    let appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+    // Set tanggal default
+    const today = '2026-12-26';
+    document.querySelectorAll('input[name="tanggal"]').forEach(el => el.value = today);
+    document.getElementById('filterStart').value = '2026-12-01';
+    document.getElementById('filterEnd').value = '2026-12-31';
+
+    function getApiUrl() { return localStorage.getItem(STORAGE_KEY_URL) || ''; }
+
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-medium shadow-lg text-white ${type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-blue-600'}`;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('themeBtn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+
+    function openSettings() {
+      document.getElementById('apiUrlInput').value = getApiUrl();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEY_URL, document.getElementById('apiUrlInput').value.trim());
+      closeSettings(); checkConnection(); syncFromCloud();
+      showToast('URL Google Sheets berhasil disimpan!');
+    }
+    function checkConnection() {
+      document.getElementById('apiWarning').classList.toggle('hidden', !!getApiUrl());
+    }
+
+    function openBuktiModal(val) {
+      const body = document.getElementById('buktiModalBody');
+      if (!val || val === '-') {
+        body.innerHTML = `<p class="text-slate-400">Tidak ada lampiran bukti pada surat jalan ini.</p>`;
+      } else {
+        body.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-1">
+            <p class="text-xs font-semibold text-slate-500">Nama File / Referensi Bukti:</p>
+            <p class="font-medium break-all">${val}</p>
+            <p class="text-xs text-slate-400 pt-2">Jika terhubung ke Google Sheets & Google Drive, tautan ini akan langsung membuka file asli di tab baru.</p>
+          </div>`;
+      }
+      document.getElementById('buktiModal').classList.remove('hidden');
+    }
+    function closeBuktiModal() { document.getElementById('buktiModal').classList.add('hidden'); }
+
+    function renderBuktiCell(link) {
+      if (!link || link === '-') {
+        return `<span class="text-xs text-slate-400">-</span>`;
+      }
+      if (String(link).startsWith('http')) {
+        return `<a href="${link}" target="_blank" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Lihat</a>`;
+      }
+      const safe = String(link).replace(/'/g, "\\'");
+      return `<button type="button" onclick="openBuktiModal('${safe}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Lihat</button>`;
+    }
+
+    function switchTab(tab) {
+      ['suplier', 'proyek', 'laporan'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          const activeColor = t === 'proyek'
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : (t === 'laporan' ? 'text-slate-900 dark:text-white' : 'text-blue-600 dark:text-blue-400');
+          btn.className = `px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 shadow-sm ${activeColor} transition`;
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        }
+      });
+      if (tab === 'laporan') renderReportTable();
+    }
+
+    function switchReportTab(tab) {
+      currentReportTab = tab;
+      ['suplier', 'proyek'].forEach(t => {
+        const btn = document.getElementById(`rtab-${t}`);
+        if (t === tab) {
+          const color = t === 'proyek' ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400';
+          btn.className = `px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 shadow-sm ${color} transition`;
+        } else {
+          btn.className = 'px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 transition';
+        }
+      });
+      renderReportTable();
+    }
+
+    function updateRowNumbers(jenis) {
+      const tbody = document.getElementById(`rows-${jenis}`);
+      const rows = tbody.querySelectorAll('tr');
+      rows.forEach((tr, i) => tr.querySelector('.row-num').textContent = i + 1);
+      document.getElementById(`count-${jenis}`).textContent = `${rows.length} Baris Barang`;
+    }
+
+    function addRow(jenis) {
+      const tbody = document.getElementById(`rows-${jenis}`);
+      const tr = document.createElement('tr');
+      tr.className = 'align-middle';
+      const ring = jenis === 'proyek' ? 'focus:ring-emerald-500' : 'focus:ring-blue-500';
+      tr.innerHTML = `
+        <td class="py-2 pr-2 text-xs text-slate-400 row-num"></td>
+        <td class="py-2 px-1"><input type="text" data-field="kodeBarang" placeholder="FO-24C" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 ${ring}"></td>
+        <td class="py-2 px-1"><input type="text" data-field="namaBarang" required placeholder="Nama barang..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 ${ring}"></td>
+        <td class="py-2 px-1"><input type="text" data-field="merk" placeholder="Merk..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 ${ring}"></td>
+        <td class="py-2 px-1"><input type="text" data-field="quantity" required placeholder="4019 m / 10 pcs" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 ${ring}"></td>
+        <td class="py-2 px-1"><input type="text" data-field="keterangan" placeholder="Opsional" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 ${ring}"></td>
+        <td class="py-2 pl-2 text-center"><button type="button" onclick="removeRow(this, '${jenis}')" class="text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg px-2 py-1 text-xs font-bold">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+      updateRowNumbers(jenis);
+    }
+
+    function removeRow(btn, jenis) {
+      const tbody = document.getElementById(`rows-${jenis}`);
+      if (tbody.querySelectorAll('tr').length <= 1) {
+        return showToast('Minimal harus ada 1 baris barang.', 'error');
+      }
+      btn.closest('tr').remove();
+      updateRowNumbers(jenis);
+    }
+
+    function previewFile(input, targetId) {
+      const box = document.getElementById(targetId);
+      const file = input.files[0];
+      if (!file) { box.innerHTML = ''; return; }
+      if (file.type.startsWith('image/')) {
+        box.innerHTML = `<img src="${URL.createObjectURL(file)}" class="h-12 rounded-lg border border-slate-200 dark:border-slate-700 object-cover mt-1" />`;
+      } else {
+        box.textContent = `📄 ${file.name}`;
+      }
+    }
+
+    const toBase64 = file => new Promise((res, rej) => {
+      const r = new FileReader(); r.readAsDataURL(file);
+      r.onload = () => res(r.result); r.onerror = rej;
+    });
+
+    async function submitMultiForm(e, jenis) {
+      e.preventDefault();
+      const form = e.target;
+      const btn = document.getElementById(`btnSubmit-${jenis}`);
+      const oldText = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+
+      const tanggal = form.tanggal.value;
+      const noSuratJalan = form.noSuratJalan.value.trim();
+      const namaPt = form.namaPt.value.trim();
+      const rows = [...document.getElementById(`rows-${jenis}`).querySelectorAll('tr')];
+      const items = rows.map(tr => {
+        const obj = {};
+        tr.querySelectorAll('[data-field]').forEach(el => obj[el.dataset.field] = el.value.trim());
+        return {
+          kodeBarang: obj.kodeBarang || '-',
+          namaBarang: obj.namaBarang,
+          merk: obj.merk || '-',
+          quantity: obj.quantity,
+          keterangan: obj.keterangan || '-'
+        };
+      });
+
+      const fileInput = form.querySelector('input[name="lampiran"]');
+      let fileData = null, fileName = null, fileType = null;
+      if (fileInput.files[0]) {
+        const f = fileInput.files[0];
+        fileData = await toBase64(f); fileName = f.name; fileType = f.type;
+      }
+
+      const payload = { jenis, tanggal, noSuratJalan, namaPt, items, fileData, fileName, fileType };
+      const apiUrl = getApiUrl();
+
+      if (apiUrl) {
+        try {
+          const res = await fetch(apiUrl, { method: 'POST', body: JSON.stringify(payload) });
+          const result = await res.json();
+          if (result.status !== 'success') throw new Error(result.message);
+          showToast(result.message || 'Data berhasil disimpan ke Google Sheets!');
+          await syncFromCloud();
+        } catch (err) {
+          showToast('Gagal menyimpan ke Cloud: ' + err.message, 'error');
+        }
+      } else {
+        const target = jenis === 'suplier' ? appData.supplier : appData.proyek;
+        items.forEach(item => {
+          target.unshift({
+            Tanggal: tanggal,
+            'No. Surat Jalan': noSuratJalan,
+            'Nama PT': namaPt,
+            'Kode Barang': item.kodeBarang,
+            'Nama Barang': item.namaBarang,
+            Merk: item.merk,
+            Quantity: item.quantity,
+            Keterangan: item.keterangan,
+            'Link Faktur': fileName ? `Lokal: ${fileName}` : '-'
+          });
+        });
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+        renderHistoryTable(jenis);
+        renderReportTable();
+        showToast(`${items.length} barang disimpan (Mode Lokal).`);
+      }
+
+      form.reset();
+      form.tanggal.value = today;
+      document.getElementById(`rows-${jenis}`).innerHTML = '';
+      document.getElementById(`prev-${jenis}`).innerHTML = '';
+      addRow(jenis);
+      btn.disabled = false; btn.textContent = oldText;
+    }
+
+    async function syncFromCloud() {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) {
+        const saved = localStorage.getItem(STORAGE_KEY_DATA);
+        if (saved) appData = JSON.parse(saved);
+        renderHistoryTable('suplier');
+        renderHistoryTable('proyek');
+        renderReportTable();
+        return;
+      }
+      try {
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        if (data.status === 'success') {
+          appData.supplier = data.supplier || [];
+          appData.proyek = data.proyek || [];
+          renderHistoryTable('suplier');
+          renderHistoryTable('proyek');
+          renderReportTable();
+          showToast('Data berhasil diperbarui!');
+        }
+      } catch {
+        showToast('Gagal memuat data dari Google Sheets.', 'error');
+      }
+    }
+
+    async function resetAndRefresh() {
+      document.getElementById('filterStart').value = '2026-12-01';
+      document.getElementById('filterEnd').value = '2026-12-31';
+      document.getElementById('filterKategori').value = 'semua';
+      await syncFromCloud();
+      showToast('Filter direset ke default & data dimuat ulang!');
+    }
+
+    function normalizeDate(val) {
+      if (!val) return '';
+      const d = new Date(val);
+      return isNaN(d) ? String(val).slice(0, 10) : d.toISOString().split('T')[0];
+    }
+
+    function getRowsByType(jenis) {
+      const src = jenis === 'suplier' ? appData.supplier : appData.proyek;
+      return src.map(r => ({
+        tanggal: normalizeDate(r['Tanggal']),
+        noSuratJalan: r['No. Surat Jalan'] || '-',
+        namaPt: r['Nama PT'] || '-',
+        kode: r['Kode Barang'] || '-',
+        nama: r['Nama Barang'] || '-',
+        merk: r['Merk'] || '-',
+        qty: r['Quantity'] || '-',
+        ket: r['Keterangan'] || '-',
+        link: r['Link Faktur'] || '-'
+      }));
+    }
+
+    // Hitung rowspan & index grup untuk merge otomatis berdasarkan Tanggal + No. SJ + Nama PT
+    function computeRowspans(rows) {
+      const spans = new Array(rows.length).fill(0);
+      const groupIdx = new Array(rows.length).fill(0);
+      let g = 0;
+      let i = 0;
+      while (i < rows.length) {
+        const key = `${rows[i].tanggal}||${rows[i].noSuratJalan}||${rows[i].namaPt}`;
+        let j = i + 1;
+        while (j < rows.length && `${rows[j].tanggal}||${rows[j].noSuratJalan}||${rows[j].namaPt}` === key) {
+          j++;
+        }
+        spans[i] = j - i;
+        for (let k = i; k < j; k++) groupIdx[k] = g;
+        g++;
+        i = j;
+      }
+      return { spans, groupIdx };
+    }
+
+    function getGroupBgClass(groupNumber, jenis) {
+      // Suplier: biru lembut & putih | Proyek: hijau lembut & putih
+      if (groupNumber % 2 === 1) {
+        return 'bg-white dark:bg-slate-900';
+      }
+      return jenis === 'proyek'
+        ? 'bg-emerald-50/75 dark:bg-emerald-950/30'
+        : 'bg-blue-50/75 dark:bg-blue-950/30';
+    }
+
+    function changePageSize(jenis, size) {
+      pagination[jenis].size = Number(size);
+      pagination[jenis].page = 1;
+      renderHistoryTable(jenis);
+    }
+
+    function changePage(jenis, delta) {
+      pagination[jenis].page += delta;
+      renderHistoryTable(jenis);
+    }
+
+    function renderGroupedRows(rows, jenis) {
+      if (!rows.length) {
+        return `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada data pada periode ini.</td></tr>`;
+      }
+      const { spans, groupIdx } = computeRowspans(rows);
+      return rows.map((r, i) => {
+        const bg = getGroupBgClass(groupIdx[i], jenis);
+        const span = spans[i];
+        return `
+          <tr class="${bg}">
+            ${span > 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 whitespace-nowrap align-middle font-medium border-r border-slate-200/70 dark:border-slate-700/60">${r.tanggal}</td>` : ''}
+            ${span > 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 whitespace-nowrap align-middle font-semibold border-r border-slate-200/70 dark:border-slate-700/60">${r.noSuratJalan}</td>` : ''}
+            ${span > 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 align-middle border-r border-slate-200/70 dark:border-slate-700/60">${r.namaPt}</td>` : ''}
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-xs font-mono">${r.kode}</td>
+            <td class="px-3.5 py-2.5 font-medium">${r.nama}</td>
+            <td class="px-3.5 py-2.5">${r.merk}</td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap font-semibold">${r.qty}</td>
+            <td class="px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300">${r.ket}</td>
+            ${span > 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 text-center align-middle whitespace-nowrap border-l border-slate-200/70 dark:border-slate-700/60">${renderBuktiCell(r.link)}</td>` : ''}
+          </tr>`;
+      }).join('');
+    }
+
+    function renderHistoryTable(jenis) {
+      const all = getRowsByType(jenis);
+      const { page, size } = pagination[jenis];
+      const totalPages = Math.max(1, Math.ceil(all.length / size));
+      if (page > totalPages) pagination[jenis].page = totalPages;
+      if (page < 1) pagination[jenis].page = 1;
+
+      const start = (pagination[jenis].page - 1) * size;
+      const slice = all.slice(start, start + size);
+      document.getElementById(`historyBody-${jenis}`).innerHTML = renderGroupedRows(slice, jenis);
+
+      document.getElementById(`pagination-${jenis}`).innerHTML = `
+        <span>Halaman <strong>${pagination[jenis].page}</strong> dari <strong>${totalPages}</strong> (${all.length} baris)</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="changePage('${jenis}', -1)" ${pagination[jenis].page <= 1 ? 'disabled' : ''} class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800">Sebelumnya</button>
+          <button type="button" onclick="changePage('${jenis}', 1)" ${pagination[jenis].page >= totalPages ? 'disabled' : ''} class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800">Berikutnya</button>
+        </div>`;
+    }
+
+    function getFilteredByType(jenis) {
+      const start = document.getElementById('filterStart').value;
+      const end = document.getElementById('filterEnd').value;
+      return getRowsByType(jenis)
+        .filter(r => (!start || r.tanggal >= start) && (!end || r.tanggal <= end));
+    }
+
+    function renderReportTable() {
+      const head = document.getElementById('reportHead');
+      const ptHeader = currentReportTab === 'proyek' ? 'Nama PT / Proyek' : 'Nama PT';
+      head.innerHTML = `
+        <tr>
+          <th class="px-3.5 py-3">Tanggal</th>
+          <th class="px-3.5 py-3">No. Surat Jalan</th>
+          <th class="px-3.5 py-3">${ptHeader}</th>
+          <th class="px-3.5 py-3">Kode Barang</th>
+          <th class="px-3.5 py-3">Nama Barang</th>
+          <th class="px-3.5 py-3">Merk</th>
+          <th class="px-3.5 py-3">Qty</th>
+          <th class="px-3.5 py-3">Keterangan</th>
+          <th class="px-3.5 py-3 text-center">Bukti</th>
+        </tr>`;
+      const rows = getFilteredByType(currentReportTab);
+      document.getElementById('reportBody').innerHTML = renderGroupedRows(rows, currentReportTab);
+    }
+
+    function exportPDF() {
+      const kat = document.getElementById('filterKategori').value;
+      const supRows = (kat === 'semua' || kat === 'suplier') ? getFilteredByType('suplier') : [];
+      const proRows = (kat === 'semua' || kat === 'proyek') ? getFilteredByType('proyek') : [];
+      if (!supRows.length && !proRows.length) {
+        return showToast('Tidak ada data untuk di-export pada periode ini.', 'error');
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape' });
+      const start = document.getElementById('filterStart').value || '-';
+      const end = document.getElementById('filterEnd').value || '-';
+
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text('LAPORAN BARANG MASUK GUDANG', 14, 15);
+      doc.setFontSize(14);
+      doc.setTextColor(37, 99, 235);
+      doc.text('PT Ennerve Network', 14, 22);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(100);
+      doc.text(`Periode: ${start} s/d ${end}`, 14, 28);
+
+      let cursorY = 35;
+
+      const drawSection = (title, rows, jenis, headColor) => {
+        if (!rows.length) return;
+        const { spans, groupIdx } = computeRowspans(rows);
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(30);
+        doc.text(title, 14, cursorY);
+
+        const bodyRows = rows.map((r, i) => {
+          const span = spans[i];
+          const rowFill = (groupIdx[i] % 2 === 1)
+            ? [255, 255, 255]
+            : (jenis === 'proyek' ? [236, 253, 245] : [239, 246, 255]);
+          const mergedStyle = { valign: 'middle', fillColor: rowFill };
+          const cells = [];
+
+          if (span > 0) {
+            cells.push({ content: r.tanggal, rowSpan: span, styles: { ...mergedStyle, halign: 'center' } });
+            cells.push({ content: r.noSuratJalan, rowSpan: span, styles: { ...mergedStyle, halign: 'center', fontStyle: 'bold' } });
+            cells.push({ content: r.namaPt, rowSpan: span, styles: mergedStyle });
+          }
+
+          cells.push(r.kode, r.nama, r.merk, r.qty, r.ket);
+          return cells;
+        });
+
+        doc.autoTable({
+          startY: cursorY + 3,
+          head: [['Tanggal', 'No. Surat Jalan', jenis === 'proyek' ? 'Nama PT / Proyek' : 'Nama PT', 'Kode Barang', 'Nama Barang', 'Merk', 'Qty', 'Keterangan']],
+          body: bodyRows,
+          headStyles: { fillColor: headColor, fontSize: 8.5, halign: 'center' },
+          styles: { fontSize: 8, cellPadding: 2.5, valign: 'middle' },
+          didParseCell: (data) => {
+            if (data.section === 'body') {
+              const g = groupIdx[data.row.index];
+              if (g % 2 === 1) {
+                data.cell.styles.fillColor = [255, 255, 255];
+              } else {
+                data.cell.styles.fillColor = jenis === 'proyek' ? [236, 253, 245] : [239, 246, 255];
+              }
+            }
+          }
+        });
+        cursorY = doc.lastAutoTable.finalY + 12;
+      };
+
+      if (supRows.length) drawSection('A. BARANG DARI SUPLIER', supRows, 'suplier', [37, 99, 235]);
+      if (proRows.length) {
+        if (cursorY > 165) { doc.addPage(); cursorY = 18; }
+        drawSection('B. BARANG SISA PROYEK', proRows, 'proyek', [5, 150, 105]);
+      }
+
+      doc.save(`Laporan_Barang_Masuk_${start}_sd_${end}.pdf`);
+      showToast('Laporan PDF berhasil diunduh!');
+    }
+
+    function buildExcelSheet(title, rows, jenis, start, end) {
+      const ptLabel = jenis === 'proyek' ? 'Nama PT / Proyek' : 'Nama PT';
+      const headerRow = ['Tanggal', 'No. Surat Jalan', ptLabel, 'Kode Barang', 'Nama Barang', 'Merk', 'Qty', 'Keterangan'];
+      const { spans, groupIdx } = computeRowspans(rows);
+
+      // Siapkan data baris; kosongkan cell anak yang akan di-merge agar rapi di Excel
+      const dataRows = rows.map((r, i) => {
+        const isTop = spans[i] > 0;
+        return [
+          isTop ? r.tanggal : '',
+          isTop ? r.noSuratJalan : '',
+          isTop ? r.namaPt : '',
+          r.kode,
+          r.nama,
+          r.merk,
+          r.qty,
+          r.ket
+        ];
+      });
+
+      const aoa = [
+        ['LAPORAN BARANG MASUK GUDANG', '', '', '', '', '', '', ''],
+        ['PT Ennerve Network', '', '', '', '', '', '', ''],
+        [`${title}  |  Periode: ${start} s/d ${end}`, '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        headerRow,
+        ...dataRows
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const merges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 7 } }
+      ];
+
+      const startRow = 5; // 0-indexed data row start
+
+      for (let i = 0; i < rows.length; i++) {
+        if (spans[i] > 1) {
+          // Merge kolom Tanggal (0), No. SJ (1), Nama PT (2)
+          [0, 1, 2].forEach(c => {
+            merges.push({ s: { r: startRow + i, c }, e: { r: startRow + i + spans[i] - 1, c } });
+          });
+        }
+      }
+      ws['!merges'] = merges;
+
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+
+      // Styling judul
+      if (ws['A1']) ws['A1'].s = { font: { bold: true, sz: 14 }, alignment: { vertical: 'center', horizontal: 'left' } };
+      if (ws['A2']) ws['A2'].s = { font: { bold: true, sz: 12, color: { rgb: '2563EB' } }, alignment: { vertical: 'center', horizontal: 'left' } };
+      if (ws['A3']) ws['A3'].s = { font: { sz: 10, color: { rgb: '475569' } }, alignment: { vertical: 'center', horizontal: 'left' } };
+
+      // Styling header tabel
+      const headerHex = jenis === 'proyek' ? '059669' : '2563EB';
+      for (let c = 0; c <= 7; c++) {
+        const ref = XLSX.utils.encode_cell({ r: 4, c });
+        ws[ref] = ws[ref] || { t: 's', v: headerRow[c] };
+        ws[ref].s = {
+          font: { bold: true, color: { rgb: 'FFFFFF' } },
+          fill: { fgColor: { rgb: headerHex } },
+          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+          border: thinBorder
+        };
+      }
+
+      // Styling seluruh baris data (termasuk cell yang di-merge)
+      for (let i = 0; i < rows.length; i++) {
+        const g = groupIdx[i];
+        const fillRgb = g % 2 === 1 ? 'FFFFFF' : (jenis === 'proyek' ? 'ECFDF5' : 'EFF6FF');
+        for (let c = 0; c <= 7; c++) {
+          const ref = XLSX.utils.encode_cell({ r: startRow + i, c });
+          if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+          const isCenter = c === 0 || c === 1;
+          ws[ref].s = {
+            fill: { fgColor: { rgb: fillRgb } },
+            alignment: { vertical: 'center', horizontal: isCenter ? 'center' : 'left', wrapText: true },
+            border: thinBorder
+          };
+        }
+      }
+
+      ws['!cols'] = [
+        { wch: 13 }, { wch: 18 }, { wch: 26 }, { wch: 14 },
+        { wch: 32 }, { wch: 15 }, { wch: 14 }, { wch: 28 }
+      ];
+      return ws;
+    }
+
+    function exportExcel() {
+      const kat = document.getElementById('filterKategori').value;
+      const supRows = (kat === 'semua' || kat === 'suplier') ? getFilteredByType('suplier') : [];
+      const proRows = (kat === 'semua' || kat === 'proyek') ? getFilteredByType('proyek') : [];
+      if (!supRows.length && !proRows.length) {
+        return showToast('Tidak ada data untuk di-export pada periode ini.', 'error');
+      }
+
+      const start = document.getElementById('filterStart').value || '-';
+      const end = document.getElementById('filterEnd').value || '-';
+      const wb = XLSX.utils.book_new();
+
+      if (supRows.length) {
+        XLSX.utils.book_append_sheet(wb, buildExcelSheet('Barang dari Suplier', supRows, 'suplier', start, end), 'Barang Suplier');
+      }
+      if (proRows.length) {
+        XLSX.utils.book_append_sheet(wb, buildExcelSheet('Barang Sisa Proyek', proRows, 'proyek', start, end), 'Barang Sisa Proyek');
+      }
+
+      XLSX.writeFile(wb, `Laporan_Barang_Masuk_${start}_sd_${end}.xlsx`);
+      showToast('Excel (.xlsx) berhasil diunduh!');
+    }
+
+    // Inisialisasi awal
+    addRow('suplier');
+    addRow('proyek');
+    checkConnection();
+    syncFromCloud();
+  </script>
+</body>
+</html>
