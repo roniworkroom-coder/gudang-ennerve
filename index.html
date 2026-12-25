@@ -158,6 +158,7 @@
                 <th class="px-3.5 py-3">Qty</th>
                 <th class="px-3.5 py-3">Keterangan</th>
                 <th class="px-3.5 py-3 text-center">Bukti</th>
+                <th class="px-2 py-3 text-center w-20">Aksi</th>
               </tr>
             </thead>
             <tbody id="historyBody-suplier" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
@@ -257,6 +258,7 @@
                 <th class="px-3.5 py-3">Qty</th>
                 <th class="px-3.5 py-3">Keterangan</th>
                 <th class="px-3.5 py-3 text-center">Bukti</th>
+                <th class="px-2 py-3 text-center w-20">Aksi</th>
               </tr>
             </thead>
             <tbody id="historyBody-proyek" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
@@ -359,6 +361,69 @@
       <div id="buktiModalBody" class="text-sm text-slate-600 dark:text-slate-300"></div>
       <div class="flex justify-end">
         <button onclick="closeBuktiModal()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Barang -->
+  <div id="editModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h3 class="text-base font-bold">Edit Data Barang</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold text-lg">✕</button>
+      </div>
+      <form id="editForm" onsubmit="saveEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <input type="hidden" id="editJenis">
+        <input type="hidden" id="editIndex">
+        <input type="hidden" id="editRowId">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal</label>
+          <input type="date" id="editTanggal" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">No. Surat Jalan</label>
+          <input type="text" id="editNoSj" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Nama PT / Proyek</label>
+          <input type="text" id="editNamaPt" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Kode Barang</label>
+          <input type="text" id="editKode" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Merk</label>
+          <input type="text" id="editMerk" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Nama Barang</label>
+          <input type="text" id="editNamaBarang" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Qty</label>
+          <input type="text" id="editQty" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Keterangan</label>
+          <input type="text" id="editKet" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2">
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+          <button type="submit" id="btnSaveEdit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="deleteModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-rose-600">Hapus Data Barang?</h3>
+      <p id="deleteModalText" class="text-sm text-slate-600 dark:text-slate-300">Apakah Anda yakin ingin menghapus baris barang ini? Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+        <button type="button" id="btnConfirmDelete" onclick="confirmDelete()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus</button>
       </div>
     </div>
   </div>
@@ -651,7 +716,9 @@
 
     function getRowsByType(jenis) {
       const src = jenis === 'suplier' ? appData.supplier : appData.proyek;
-      return src.map(r => ({
+      return src.map((r, idx) => ({
+        _index: idx,
+        _rowId: r['_rowId'] || r['RowId'] || null,
         tanggal: normalizeDate(r['Tanggal']),
         noSuratJalan: r['No. Surat Jalan'] || '-',
         namaPt: r['Nama PT'] || '-',
@@ -705,9 +772,10 @@
       renderHistoryTable(jenis);
     }
 
-    function renderGroupedRows(rows, jenis) {
+    function renderGroupedRows(rows, jenis, showActions = false) {
+      const colSpan = showActions ? 10 : 9;
       if (!rows.length) {
-        return `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada data pada periode ini.</td></tr>`;
+        return `<tr><td colspan="${colSpan}" class="px-4 py-8 text-center text-slate-400">Belum ada data pada periode ini.</td></tr>`;
       }
       const { spans, groupIdx } = computeRowspans(rows);
       return rows.map((r, i) => {
@@ -724,6 +792,16 @@
             <td class="px-3.5 py-2.5 whitespace-nowrap font-semibold">${r.qty}</td>
             <td class="px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300">${r.ket}</td>
             ${span > 0 ? `<td rowspan="${span}" class="px-3.5 py-2.5 text-center align-middle whitespace-nowrap border-l border-slate-200/70 dark:border-slate-700/60">${renderBuktiCell(r.link)}</td>` : ''}
+            ${showActions ? `<td class="px-2 py-2 text-center whitespace-nowrap border-l border-slate-200/70 dark:border-slate-700/60 w-20">
+              <div class="inline-flex items-center justify-center gap-0.5">
+                <button type="button" onclick="openEditModal('${jenis}', ${r._index})" class="p-1.5 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-100/80 dark:hover:bg-blue-900/40 transition" title="Edit baris" aria-label="Edit baris">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                </button>
+                <button type="button" onclick="openDeleteModal('${jenis}', ${r._index})" class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-100/80 dark:hover:bg-rose-900/40 transition" title="Hapus baris" aria-label="Hapus baris">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                </button>
+              </div>
+            </td>` : ''}
           </tr>`;
       }).join('');
     }
@@ -737,7 +815,7 @@
 
       const start = (pagination[jenis].page - 1) * size;
       const slice = all.slice(start, start + size);
-      document.getElementById(`historyBody-${jenis}`).innerHTML = renderGroupedRows(slice, jenis);
+      document.getElementById(`historyBody-${jenis}`).innerHTML = renderGroupedRows(slice, jenis, true);
 
       document.getElementById(`pagination-${jenis}`).innerHTML = `
         <span>Halaman <strong>${pagination[jenis].page}</strong> dari <strong>${totalPages}</strong> (${all.length} baris)</span>
@@ -770,7 +848,135 @@
           <th class="px-3.5 py-3 text-center">Bukti</th>
         </tr>`;
       const rows = getFilteredByType(currentReportTab);
-      document.getElementById('reportBody').innerHTML = renderGroupedRows(rows, currentReportTab);
+      document.getElementById('reportBody').innerHTML = renderGroupedRows(rows, currentReportTab, false);
+    }
+
+    // ==================== EDIT & HAPUS DATA ====================
+    let pendingDelete = { jenis: null, index: null, rowId: null };
+
+    function openEditModal(jenis, index) {
+      const target = jenis === 'suplier' ? appData.supplier : appData.proyek;
+      const r = target[index];
+      if (!r) return;
+
+      document.getElementById('editJenis').value = jenis;
+      document.getElementById('editIndex').value = index;
+      document.getElementById('editRowId').value = r['_rowId'] || r['RowId'] || '';
+      document.getElementById('editTanggal').value = normalizeDate(r['Tanggal']);
+      document.getElementById('editNoSj').value = r['No. Surat Jalan'] || '';
+      document.getElementById('editNamaPt').value = r['Nama PT'] || '';
+      document.getElementById('editKode').value = (r['Kode Barang'] && r['Kode Barang'] !== '-') ? r['Kode Barang'] : '';
+      document.getElementById('editMerk').value = (r['Merk'] && r['Merk'] !== '-') ? r['Merk'] : '';
+      document.getElementById('editNamaBarang').value = r['Nama Barang'] || '';
+      document.getElementById('editQty').value = r['Quantity'] || '';
+      document.getElementById('editKet').value = (r['Keterangan'] && r['Keterangan'] !== '-') ? r['Keterangan'] : '';
+
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    async function saveEdit(e) {
+      e.preventDefault();
+      const jenis = document.getElementById('editJenis').value;
+      const index = Number(document.getElementById('editIndex').value);
+      const rowId = document.getElementById('editRowId').value;
+      const btn = document.getElementById('btnSaveEdit');
+      btn.disabled = true; btn.textContent = 'Menyimpan...';
+
+      const updated = {
+        Tanggal: document.getElementById('editTanggal').value,
+        'No. Surat Jalan': document.getElementById('editNoSj').value.trim(),
+        'Nama PT': document.getElementById('editNamaPt').value.trim(),
+        'Kode Barang': document.getElementById('editKode').value.trim() || '-',
+        'Nama Barang': document.getElementById('editNamaBarang').value.trim(),
+        Merk: document.getElementById('editMerk').value.trim() || '-',
+        Quantity: document.getElementById('editQty').value.trim(),
+        Keterangan: document.getElementById('editKet').value.trim() || '-'
+      };
+
+      const apiUrl = getApiUrl();
+      if (apiUrl && rowId) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'edit',
+              jenis,
+              rowId: Number(rowId),
+              data: updated
+            })
+          });
+          const result = await res.json();
+          if (result.status !== 'success') throw new Error(result.message);
+          await syncFromCloud();
+          showToast('Data berhasil diperbarui di Google Sheets!');
+        } catch (err) {
+          showToast('Gagal memperbarui data: ' + err.message, 'error');
+        }
+      } else {
+        const target = jenis === 'suplier' ? appData.supplier : appData.proyek;
+        target[index] = { ...target[index], ...updated };
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+        renderHistoryTable(jenis);
+        renderReportTable();
+        showToast('Perubahan disimpan (Mode Lokal).');
+      }
+
+      btn.disabled = false; btn.textContent = 'Simpan Perubahan';
+      closeEditModal();
+    }
+
+    function openDeleteModal(jenis, index) {
+      const target = jenis === 'suplier' ? appData.supplier : appData.proyek;
+      const r = target[index];
+      if (!r) return;
+      pendingDelete = { jenis, index, rowId: r['_rowId'] || r['RowId'] || null };
+      document.getElementById('deleteModalText').textContent = `Hapus "${r['Nama Barang'] || 'barang ini'}" (${r['Quantity'] || '-'}) dari Surat Jalan ${r['No. Surat Jalan'] || '-'}?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    async function confirmDelete() {
+      const { jenis, index, rowId } = pendingDelete;
+      if (jenis === null || index === null) return;
+      const btn = document.getElementById('btnConfirmDelete');
+      btn.disabled = true; btn.textContent = 'Menghapus...';
+
+      const apiUrl = getApiUrl();
+      if (apiUrl && rowId) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'delete',
+              jenis,
+              rowId: Number(rowId)
+            })
+          });
+          const result = await res.json();
+          if (result.status !== 'success') throw new Error(result.message);
+          await syncFromCloud();
+          showToast('Data berhasil dihapus dari Google Sheets!');
+        } catch (err) {
+          showToast('Gagal menghapus data: ' + err.message, 'error');
+        }
+      } else {
+        const target = jenis === 'suplier' ? appData.supplier : appData.proyek;
+        target.splice(index, 1);
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+        renderHistoryTable(jenis);
+        renderReportTable();
+        showToast('Baris barang dihapus (Mode Lokal).');
+      }
+
+      btn.disabled = false; btn.textContent = 'Ya, Hapus';
+      closeDeleteModal();
     }
 
     function exportPDF() {
